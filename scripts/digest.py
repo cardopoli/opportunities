@@ -20,7 +20,8 @@ Sender (DIGEST_PROVIDER, default gmail: nothing changes unless it is set):
                              (the workflow's manual "Run workflow" button asks for it)
 Cloudflare SMTP: smtp.mx.cloudflare.net, port 465, implicit TLS. On Workers Free it delivers only to
 verified addresses; anyone else fails until Workers Paid is on.
-Without a provider's secrets it prints each email and sends nothing.
+Without Gmail's secrets it prints each email and sends nothing. With DIGEST_PROVIDER=cloudflare but its
+token or From missing, the run fails (red) and sends nothing, so a broken setup is never silent.
 """
 from __future__ import annotations
 
@@ -202,7 +203,9 @@ def sender() -> dict | None:
     if provider == 'cloudflare':
         token, sender_addr = env('DIGEST_CF_TOKEN'), env('DIGEST_FROM')
         if not (token and sender_addr):
-            return None
+            # Chosen but not set up: fail loudly, or Monday's email would silently go to nobody.
+            missing = ' and '.join(k for k, v in (('DIGEST_CF_TOKEN', token), ('DIGEST_FROM', sender_addr)) if not v)
+            raise SystemExit(f'DIGEST_PROVIDER is "cloudflare" but {missing} is not set. Nothing was sent.')
         return {'name': 'cloudflare', 'host': 'smtp.mx.cloudflare.net', 'user': 'api_token', 'password': token,
                 'from': sender_addr, 'reply_to': reply_to}
     if provider != 'gmail':

@@ -379,11 +379,15 @@ class Sender(unittest.TestCase):
         via = dg.sender()
         self.assertEqual((via['host'], via['user'], via['password'], via['from']), ('smtp.mx.cloudflare.net', 'api_token', 'tok', 'opportunities@cardopoli.com'))
 
-    def test_missing_secrets_mean_previews_only(self):
+    def test_missing_gmail_secrets_mean_previews_only(self):
+        self.assertIsNone(dg.sender())
+
+    def test_cloudflare_chosen_but_not_set_up_fails_loudly(self):
+        # Otherwise Monday's email would go to nobody with a green run.
         self.os.environ.update(DIGEST_PROVIDER='cloudflare', DIGEST_CF_TOKEN='tok')
-        self.assertIsNone(dg.sender())
-        self.os.environ.pop('DIGEST_PROVIDER')
-        self.assertIsNone(dg.sender())
+        with self.assertRaises(SystemExit) as e:
+            dg.sender()
+        self.assertIn('DIGEST_FROM', str(e.exception))
 
     def test_unknown_provider_stops(self):
         self.os.environ['DIGEST_PROVIDER'] = 'brevo'
