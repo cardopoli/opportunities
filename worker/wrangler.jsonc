@@ -1,0 +1,25 @@
+// Opportunities subscriptions Worker. Deployed from this folder; see docs/public-subscriptions-plan.md.
+{
+  "name": "opportunities",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-11-10",
+  "workers_dev": true,
+  "services": [
+    {"binding": "AUTH", "service": "website-services", "entrypoint": "OpportunitiesAuth"}
+  ],
+  "d1_databases": [
+    {"binding": "DB", "database_name": "opportunities", "database_id": "2c067ee1-b9ec-42bd-9d04-ddf1d35f5150", "migrations_dir": "migrations"}
+  ],
+  "send_email": [
+    {"name": "EMAIL", "allowed_sender_addresses": ["opportunities@cardopoli.com"]}
+  ],
+  "triggers": {"crons": ["41 7 * * 1"]},
+  "vars": {
+    "SUBSCRIBE_ENABLED": "false",
+    "SEND_ENABLED": "false",
+    "SEND_ONLY_TO": "",
+    "CAP": "200",
+    "WORKER_HOST": "opportunities.cardopoli.workers.dev"
+  }
+  // Secret (set privately, never in the repo): LINK_SECRET, 32+ random characters.
+}

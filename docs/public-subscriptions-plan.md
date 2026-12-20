@@ -30,6 +30,10 @@ Written 20 December 2026 by Claude (Hugo + Pages + Cloudflare chat). Nothing her
 
 Links in emails carry a signed token per subscriber (HMAC, no expiry for unsubscribe, 30 days for "change profile"), never the email in plain text.
 
+## Progress
+
+- Phase 1 done 20 Dec (9f77e79). Phase 2 done by ChatGPT 20 Dec (website-services 879ea35, inactive). Phase 3 deployed inactive 20 Dec: Worker opportunities.cardopoli.workers.dev, D1 `opportunities`; see worker/README.md.
+
 ## Phases (each needs Enrico's yes)
 
 1. Page clean-up: remove Dropbox sync and key buttons. The GitHub digest keeps reading the profile last saved in his Dropbox (the secrets stay), but he can no longer change it from the page; his own subscription replaces it in phase 5.
