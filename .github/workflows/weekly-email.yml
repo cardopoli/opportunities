@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '41 7 * * 1'   # Mondays, after the daily check
   workflow_dispatch:
+    inputs:
+      only_to:
+        description: 'Test run: send only to this address (leave empty for everyone)'
+        required: false
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -15,6 +20,11 @@ jobs:
         env:
           DIGEST_GMAIL_USER: ${{ secrets.DIGEST_GMAIL_USER }}
           DIGEST_GMAIL_APP_PASSWORD: ${{ secrets.DIGEST_GMAIL_APP_PASSWORD }}
+          DIGEST_PROVIDER: ${{ secrets.DIGEST_PROVIDER }}
+          DIGEST_CF_TOKEN: ${{ secrets.DIGEST_CF_TOKEN }}
+          DIGEST_FROM: ${{ secrets.DIGEST_FROM }}
+          DIGEST_REPLY_TO: ${{ secrets.DIGEST_REPLY_TO }}
+          DIGEST_ONLY_TO: ${{ inputs.only_to }}
           DIGEST_PEOPLE: ${{ secrets.DIGEST_PEOPLE }}
           DIGEST_TO: ${{ secrets.DIGEST_TO }}
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}

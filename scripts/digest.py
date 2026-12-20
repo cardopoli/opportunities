@@ -10,7 +10,17 @@ Secrets (repository → Settings → Secrets and variables → Actions):
                              your own answers and Saved list on the page; without them, one per example profile.
   DROPBOX_APP_KEY            the Dropbox app key you use on the page
   DROPBOX_REFRESH_TOKEN      from the page: Saved → Calendar, backup and syncing → "Copy key 2"
-Without the Gmail secrets it prints each email and sends nothing.
+Sender (DIGEST_PROVIDER, default gmail: nothing changes unless it is set):
+  DIGEST_PROVIDER            "gmail" (default) or "cloudflare"
+  DIGEST_CF_TOKEN            cloudflare only: API token with Email Sending: Edit (the SMTP password;
+                             the username is the literal string api_token)
+  DIGEST_FROM                cloudflare only: sender on an onboarded domain, e.g. opportunities@cardopoli.com
+  DIGEST_REPLY_TO            optional, either provider: where replies go
+  DIGEST_ONLY_TO             optional, for a test run: send only to this one address from the list
+                             (the workflow's manual "Run workflow" button asks for it)
+Cloudflare SMTP: smtp.mx.cloudflare.net, port 465, implicit TLS. On Workers Free it delivers only to
+verified addresses; anyone else fails until Workers Paid is on.
+Without a provider's secrets it prints each email and sends nothing.
 """
 from __future__ import annotations
 
@@ -183,17 +193,39 @@ def people(presets: dict, state: dict | None = None) -> list[dict]:
     return [{'name': '', 'email': to, 'profile': p} for p in presets.values()]
 
 
-def send(to: str, subject: str, text: str, html_body: str) -> bool:
+def sender() -> dict | None:
+    """Which mail server to use, from DIGEST_PROVIDER. None when its secrets are missing."""
     # Pasted values can carry invisible non-breaking spaces (Google shows the code in groups).
-    user, password = (''.join(os.environ.get(k, '').split()) for k in ('DIGEST_GMAIL_USER', 'DIGEST_GMAIL_APP_PASSWORD'))
-    if not (user and password and to):
+    env = lambda k: ''.join(os.environ.get(k, '').split())
+    provider = (env('DIGEST_PROVIDER') or 'gmail').lower()
+    reply_to = env('DIGEST_REPLY_TO')
+    if provider == 'cloudflare':
+        token, sender_addr = env('DIGEST_CF_TOKEN'), env('DIGEST_FROM')
+        if not (token and sender_addr):
+            return None
+        return {'name': 'cloudflare', 'host': 'smtp.mx.cloudflare.net', 'user': 'api_token', 'password': token,
+                'from': sender_addr, 'reply_to': reply_to}
+    if provider != 'gmail':
+        raise SystemExit(f'DIGEST_PROVIDER must be "gmail" or "cloudflare", not "{provider}".')
+    user, password = env('DIGEST_GMAIL_USER'), env('DIGEST_GMAIL_APP_PASSWORD')
+    if not (user and password):
+        return None
+    return {'name': 'gmail', 'host': 'smtp.gmail.com', 'user': user, 'password': password,
+            'from': user, 'reply_to': reply_to}
+
+
+def send(to: str, subject: str, text: str, html_body: str, via: dict | None = None) -> bool:
+    via = via if via is not None else sender()
+    if not (via and to):
         return False
     msg = EmailMessage()
-    msg['Subject'], msg['From'], msg['To'] = subject, f'Opportunities <{user}>', to
+    msg['Subject'], msg['From'], msg['To'] = subject, f'Opportunities <{via["from"]}>', to
+    if via.get('reply_to'):
+        msg['Reply-To'] = via['reply_to']
     msg.set_content(text)
     msg.add_alternative(html_body, subtype='html')
-    with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=30) as smtp:
-        smtp.login(user, password)
+    with smtplib.SMTP_SSL(via['host'], 465, timeout=30) as smtp:  # both servers: implicit TLS on 465
+        smtp.login(via['user'], via['password'])
         smtp.send_message(msg)
     return True
 
@@ -205,14 +237,30 @@ def main():
     idx = load_index(ROOT)
     sent = 0
     state = dropbox_state()
-    for person in people(presets, state):
+    via = sender()
+    print(f"Sender: {via['name']} ({via['from']})" if via else 'Sender: none set, previews only.')
+    everyone = people(presets, state)
+    only = ''.join(os.environ.get('DIGEST_ONLY_TO', '').split()).lower()
+    if only:
+        everyone = [p for p in everyone if (p.get('email') or '').lower() == only]
+        print(f'Test run: only {only} ({len(everyone)} match).')
+    failed = []
+    for person in everyone:
         subject, text, html_body = render(build(data, person['profile'], idx, today, person.get('state')), today, person['name'])
         print('=' * 70 + '\n' + subject + '\n\n' + text + '\n')
-        if send(person['email'], subject, text, html_body):
-            sent += 1
-            print(f"Sent to {person['name'] or person['email']}.")
-    if not sent:
-        print('Nothing sent (Gmail secrets or recipients not set). The emails above are previews.')
+        who = person['name'] or person['email']
+        try:
+            if send(person['email'], subject, text, html_body, via):
+                sent += 1
+                print(f'Sent to {who}.')
+        except (smtplib.SMTPException, OSError) as e:
+            # one refused address (e.g. not verified on Workers Free) must not stop everyone else's email
+            failed.append(who)
+            print(f'Could not send to {who}: {e}')
+    if not sent and not failed:
+        print('Nothing sent (sender secrets or recipients not set). The emails above are previews.')
+    if failed:
+        raise SystemExit(f"Sent {sent}, failed {len(failed)}: {', '.join(failed)}")
 
 
 if __name__ == '__main__':

@@ -353,3 +353,66 @@ class Tidy(unittest.TestCase):
         self.assertEqual(c.status_of(item, today), 'closed')
         self.assertEqual(c.status_of({'title': 'Open call, deadline 15 January 2027', 'deadline': '2027-01-15'}, today), 'open')
 
+
+
+class Sender(unittest.TestCase):
+    """DIGEST_PROVIDER picks the mail server; Gmail stays the default."""
+    KEYS = ('DIGEST_PROVIDER', 'DIGEST_GMAIL_USER', 'DIGEST_GMAIL_APP_PASSWORD', 'DIGEST_CF_TOKEN', 'DIGEST_FROM', 'DIGEST_REPLY_TO')
+
+    def setUp(self):
+        import os
+        self.os, self.saved = os, {k: os.environ.pop(k, None) for k in self.KEYS}
+
+    def tearDown(self):
+        for k, v in self.saved.items():
+            self.os.environ.pop(k, None)
+            if v is not None:
+                self.os.environ[k] = v
+
+    def test_gmail_is_the_default(self):
+        self.os.environ.update(DIGEST_GMAIL_USER='me@gmail.com', DIGEST_GMAIL_APP_PASSWORD='abcd efgh')
+        via = dg.sender()
+        self.assertEqual((via['host'], via['user'], via['password'], via['from']), ('smtp.gmail.com', 'me@gmail.com', 'abcdefgh', 'me@gmail.com'))
+
+    def test_cloudflare_uses_api_token_login(self):
+        self.os.environ.update(DIGEST_PROVIDER='cloudflare', DIGEST_CF_TOKEN='tok', DIGEST_FROM='opportunities@cardopoli.com')
+        via = dg.sender()
+        self.assertEqual((via['host'], via['user'], via['password'], via['from']), ('smtp.mx.cloudflare.net', 'api_token', 'tok', 'opportunities@cardopoli.com'))
+
+    def test_missing_secrets_mean_previews_only(self):
+        self.os.environ.update(DIGEST_PROVIDER='cloudflare', DIGEST_CF_TOKEN='tok')
+        self.assertIsNone(dg.sender())
+        self.os.environ.pop('DIGEST_PROVIDER')
+        self.assertIsNone(dg.sender())
+
+    def test_unknown_provider_stops(self):
+        self.os.environ['DIGEST_PROVIDER'] = 'brevo'
+        with self.assertRaises(SystemExit):
+            dg.sender()
+
+    def test_send_logs_in_and_sets_headers(self):
+        seen = {}
+
+        class FakeSMTP:
+            def __init__(self, host, port, timeout=None):
+                seen['server'] = (host, port)
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+            def login(self, u, p):
+                seen['login'] = (u, p)
+            def send_message(self, m):
+                seen['msg'] = m
+
+        real, dg.smtplib.SMTP_SSL = dg.smtplib.SMTP_SSL, FakeSMTP
+        try:
+            via = {'name': 'cloudflare', 'host': 'smtp.mx.cloudflare.net', 'user': 'api_token', 'password': 'tok',
+                   'from': 'opportunities@cardopoli.com', 'reply_to': 'info@cardopoli.com'}
+            self.assertTrue(dg.send('a@example.com', 'Subj', 'text', '<p>html</p>', via))
+        finally:
+            dg.smtplib.SMTP_SSL = real
+        self.assertEqual(seen['server'], ('smtp.mx.cloudflare.net', 465))
+        self.assertEqual(seen['login'], ('api_token', 'tok'))
+        self.assertEqual(seen['msg']['From'], 'Opportunities <opportunities@cardopoli.com>')
+        self.assertEqual(seen['msg']['Reply-To'], 'info@cardopoli.com')
