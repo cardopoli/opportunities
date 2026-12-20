@@ -13,7 +13,7 @@
   "send_email": [
     {"name": "EMAIL", "allowed_sender_addresses": ["opportunities@cardopoli.com"]}
   ],
-  "triggers": {"crons": ["41 7 * * 1"]},
+  "triggers": {"crons": ["0 20 * * MON"]},  // Monday 20:00 UTC (20:00 UK in winter, 21:00 in BST). Cloudflare counts 1 = Sunday, so use names.
   "vars": {
     "SUBSCRIBE_ENABLED": "false",
     "SUBSCRIBE_MODE": "owner",

@@ -51,3 +51,7 @@ Enrico received the real six-digit email confirmation code and confirmed the sub
 ## 20 December 2026 - Handover back to Claude; prefer Monday evening
 
 Enrico approved correcting the scheduling discrepancy, prefers Monday night and asked Claude to take over. Updated docs/handover-2026-12-20-subscriptions.md with confirmed owner registration, live flags, exact Sunday cron discrepancy, recommended Monday 20:00 UTC (confirm exact time and summer time preference), single-recipient send and disarm sequence, outstanding profile/link tests and old-digest safeguards. Documentation only; no cron, Worker, sender, subscriber, auth or GitHub schedule change. Claude to confirm time, implement the cron correction with sender off, then get Enrico's separate yes for the strictly owner-only send. Rollback: revert this documentation commit only.
+
+## 20 December 2026 - Worker schedule moved to Monday 20:00 UTC (fixes Sunday mistake)
+
+Approved by Enrico (Monday 20:00, test with him only, old digest stays). Claude's phase 3 cron `41 7 * * 1` meant Sunday 07:41 in Cloudflare (1 = Sunday), caught by ChatGPT. Live schedule replaced with `0 20 * * MON` through the API (schedules only: code, vars, secrets and bindings unchanged and re-checked: AUTH, DB, EMAIL, LINK_SECRET, SUBSCRIBE_ONLY_TO; SEND_ENABLED=false, SEND_ONLY_TO empty, SUBSCRIBE_MODE=owner). wrangler.jsonc, worker/README.md and the plan updated. Old GitHub Monday digest untouched. 20:00 UTC is 21:00 UK during BST: decide before summer whether to keep UTC or move it.

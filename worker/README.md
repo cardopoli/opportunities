@@ -17,4 +17,4 @@ Live at https://opportunities.cardopoli.workers.dev (API only; the page stays on
 ## Tests and deploy
 
 `node --test worker/test/worker.test.mjs` (Node 22+, D1 stood in by node:sqlite).
-Deployed by Claude through the Cloudflare API: bundle with `esbuild worker/src/index.mjs --bundle --format=esm --platform=neutral --minify`, upload as module `index.mjs` with the bindings above, compatibility date 2026-11-10, cron `41 7 * * 1`. `wrangler deploy` from this folder also works with a Cloudflare token (secret stays as is).
+Deployed by Claude through the Cloudflare API: bundle with `esbuild worker/src/index.mjs --bundle --format=esm --platform=neutral --minify`, upload as module `index.mjs` with the bindings above, compatibility date 2026-11-10, cron `0 20 * * MON` (Monday 20:00 UTC; Cloudflare's numeric day 1 is Sunday, so always use day names). `wrangler deploy` from this folder also works with a Cloudflare token (secret stays as is).
