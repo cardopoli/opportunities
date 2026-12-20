@@ -23,3 +23,7 @@ Approved by Enrico. index.html: the panel is now "Calendar and backup" (calendar
 ## 20 December 2026 - Phase 3: subscriptions Worker deployed, switched off
 
 Approved by Enrico ("good to go"). New worker/ (index.mjs, email.mjs, D1 migration, tests, README). Cloudflare: D1 database `opportunities` (2c067ee1-...), Worker `opportunities` on opportunities.cardopoli.workers.dev with AUTH -> website-services OpportunitiesAuth, DB, EMAIL (opportunities@cardopoli.com only), LINK_SECRET generated inside Cloudflare, Monday cron 07:41 UTC. SUBSCRIBE_ENABLED and SEND_ENABLED are "false". Tests: 9 Worker tests pass (subscribe, refusals, wrong code, cap, profile tokens, unsubscribe GET/POST, weekly with List-Unsubscribe headers, same-day guard, only_to). Live checks from the page origin: /api/status open:false, /api/code 503 closed, bad unsubscribe link shows the not-valid page. Not yet tested end to end: needs AUTH_OPPS_ENABLED and a Turnstile widget (phase 5) or a test path. Page not changed yet.
+
+## 20 December 2026 - Handover of phases 4 to 6 to ChatGPT
+
+docs/handover-2026-12-20-subscriptions.md: what is live and switched off, the Worker API, the remaining page, Cloudflare and test steps, and pitfalls.
