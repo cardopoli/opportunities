@@ -7,3 +7,7 @@ scripts/digest.py can now send through Gmail (default, unchanged) or Cloudflare 
 ## 20 December 2026 - Weekly email: a half-set Cloudflare sender now fails loudly
 
 Approved by Enrico. If DIGEST_PROVIDER is "cloudflare" but DIGEST_CF_TOKEN or DIGEST_FROM is missing, digest.py now stops with a red run naming the missing secret, instead of quietly sending nothing with a green run. Gmail without secrets still prints previews as before. Test updated (41 pass). Checked read-only in Cloudflare: cardopoli.com Email Routing is on with a catch-all forward to Enrico, so replies to opportunities@cardopoli.com already reach him; no new routing rule needed.
+
+## 20 December 2026 - Plan: Opportunities for everyone
+
+Approved by Enrico (newsletter with a code, remove his Dropbox bits, Claude adds the tenant in website-services, plan first). docs/public-subscriptions-plan.md: how subscribing works, pieces, six phases, PECR and cost checks, four questions for him. Nothing built yet.
