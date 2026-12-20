@@ -25,7 +25,7 @@ Written 20 December 2026 by Claude (Hugo + Pages + Cloudflare chat). Nothing her
 | Code by email | website-services | New `OpportunitiesAuth` tenant (host cardopoli.github.io, own flag `AUTH_OPPS_ENABLED`, own Turnstile secret), sender opportunities@cardopoli.com. Inactive until tested. Same limits as the shared design (3 codes per address per hour, 10-minute codes, five tries). |
 | Opportunities Worker | this repo, new `worker/` folder, deployed to Cloudflare | `POST /code`, `POST /confirm`, `GET/POST /manage`, `POST /unsubscribe`; accepts only the exact page origin; calls OpportunitiesAuth through a service binding. |
 | Subscriber store | Cloudflare D1, private | email, profile, confirmed at, consent wording version, unsubscribed at. Nothing else. |
-| Weekly sender | same Worker, Monday 20:00 UTC cron | Reads data/opportunities.json from the public site, matches each subscriber with assets/score.mjs (the page's own code, no second copy), sends through Cloudflare. |
+| Weekly sender | same Worker, Monday 07:00 UTC cron | Reads data/opportunities.json from the public site, matches each subscriber with assets/score.mjs (the page's own code, no second copy), sends through Cloudflare. |
 | Old digest | .github/workflows/weekly-email.yml | Kept as a fallback; its Monday schedule switched off once the new sender has run well twice. |
 
 Links in emails carry a signed token per subscriber (HMAC, no expiry for unsubscribe, 30 days for "change profile"), never the email in plain text.

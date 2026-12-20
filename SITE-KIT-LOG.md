@@ -55,3 +55,7 @@ Enrico approved correcting the scheduling discrepancy, prefers Monday night and 
 ## 20 December 2026 - Worker schedule moved to Monday 20:00 UTC (fixes Sunday mistake)
 
 Approved by Enrico (Monday 20:00, test with him only, old digest stays). Claude's phase 3 cron `41 7 * * 1` meant Sunday 07:41 in Cloudflare (1 = Sunday), caught by ChatGPT. Live schedule replaced with `0 20 * * MON` through the API (schedules only: code, vars, secrets and bindings unchanged and re-checked: AUTH, DB, EMAIL, LINK_SECRET, SUBSCRIBE_ONLY_TO; SEND_ENABLED=false, SEND_ONLY_TO empty, SUBSCRIBE_MODE=owner). wrangler.jsonc, worker/README.md and the plan updated. Old GitHub Monday digest untouched. 20:00 UTC is 21:00 UK during BST: decide before summer whether to keep UTC or move it.
+
+## 20 December 2026, 23:59 - First Worker send armed for Monday 21 Dec 07:00, owner only
+
+Approved by Enrico (early morning; test with him only; old digest stays). Schedule changed to `0 7 * * MON` (he preferred mornings over the 20:00 slot). Settings PATCH with non-plain bindings inherited: SEND_ENABLED=true, SEND_ONLY_TO = the one active subscriber (his confirmed address, read from D1, not logged), SUBSCRIBE_MODE=owner unchanged; AUTH, DB, EMAIL, LINK_SECRET, SUBSCRIBE_ONLY_TO kept; new version at 100%. The Worker also refuses to send in owner mode unless SEND_ONLY_TO matches SUBSCRIBE_ONLY_TO. Claude checks at 07:15, then sets SEND_ENABLED=false until Enrico approves the next run. Old GitHub digest (about 07:40) runs as usual for comparison.
