@@ -27,6 +27,12 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p 'test_*.py'
           node --test tests/*.test.mjs
+      - name: Subscription browser journeys
+        if: github.event_name == 'push'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/opps-browser"
+          "$RUNNER_TEMP/opps-browser/bin/python" -m pip install playwright==1.56.0
+          CHROMIUM_PATH="$(command -v google-chrome)" "$RUNNER_TEMP/opps-browser/bin/python" tests/subscriptions_browser.py
       # A code change only redeploys; sources are checked on the schedule or by hand.
       - name: Check sources
         id: collect

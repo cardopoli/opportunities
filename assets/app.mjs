@@ -1,4 +1,5 @@
 import {match, index, daysLeft, money, ics, encodeProfile, decodeProfile, BASED} from './score.mjs';
+import {initSubscriptions} from './subscriptions.mjs';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null && k !== false)); return e; };
@@ -14,6 +15,7 @@ const today = new Date();
 let data = {items: [], sources: []}, tree = {families: []}, idx = index(tree), presets = [], manual = [];
 let mine = read(K.mine, []), active = read(K.active, null), shared = null, draft = null;
 let state = Object.assign({pipeline: {}, hidden: {}, updatedAt: 0}, read(K.state, {}));
+let subscriptions = null;
 let view = 'leads', kinds = new Set(), limit = PAGE, lastVisit = null;
 // Dropbox sync was removed on 20 Dec 2026 (Opportunities opened to everyone); old copy in cardopoli/archive.
 try { localStorage.removeItem(K.auth); localStorage.removeItem(K.key); } catch {}
@@ -57,20 +59,44 @@ function openSetup() {
   $('s-search').value = ''; drawSetup();
 }
 function closeSetup() { draft = null; $('setup').hidden = true; $('leads-wrap').hidden = false; }
-function drawSetup() {
-  const fam = $('s-families'); fam.replaceChildren();
+function drawSetup() { if (draft) drawQuestions('s', draft); }
+function drawQuestions(prefix, answers) {
+  const get = suffix => $(prefix + '-' + suffix);
+  const focused = document.activeElement?.dataset.profileChoice;
+  const chip = (key, label, on, toggle) => {
+    const b = el('button', {type: 'button', className: 'chip', textContent: label});
+    b.dataset.profileChoice = prefix + ':' + key;
+    b.setAttribute('aria-pressed', String(on));
+    b.onclick = () => { toggle(); drawQuestions(prefix, answers); };
+    return b;
+  };
+  const fam = get('families'); fam.replaceChildren();
   for (const f of tree.families) {
-    const ids = f.skills.map(s => s.id), on = ids.every(id => draft.skills.includes(id));
-    const b = el('button', {type: 'button', className: 'chip', textContent: f.name}); b.setAttribute('aria-pressed', String(on));
-    b.onclick = () => { draft.skills = on ? draft.skills.filter(id => !ids.includes(id)) : [...new Set([...draft.skills, ...ids])]; drawSetup(); };
-    fam.append(b);
+    const ids = f.skills.map(s => s.id), on = ids.every(id => answers.skills.includes(id));
+    fam.append(chip('family:' + f.id, f.name, on, () => {
+      answers.skills = on ? answers.skills.filter(id => !ids.includes(id)) : [...new Set([...answers.skills, ...ids])];
+    }));
   }
-  const q = $('s-search').value.trim().toLowerCase();
+  const q = get('search').value.trim().toLowerCase();
   const leaves = [...idx.leaves.values()];
   const show = q ? leaves.filter(s => (s.name + ' ' + s.keywords.join(' ')).toLowerCase().includes(q)).slice(0, 18)
-    : leaves.filter(s => draft.skills.includes(s.id) && !tree.families.find(f => f.id === s.family).skills.every(x => draft.skills.includes(x.id)));
-  $('s-skills').replaceChildren(...show.map(s => { const on = draft.skills.includes(s.id); const b = el('button', {type: 'button', className: 'chip', textContent: s.name}); b.setAttribute('aria-pressed', String(on)); b.onclick = () => { draft.skills = on ? draft.skills.filter(x => x !== s.id) : [...draft.skills, s.id]; drawSetup(); }; return b; }));
-  $('s-based').replaceChildren(...Object.entries(BASED).map(([k, label]) => { const on = draft.based.includes(k); const b = el('button', {type: 'button', className: 'chip', textContent: label}); b.setAttribute('aria-pressed', String(on)); b.onclick = () => { draft.based = on ? draft.based.filter(x => x !== k) : [...draft.based, k]; drawSetup(); }; return b; }));
+    : leaves.filter(s => answers.skills.includes(s.id) && !tree.families.find(f => f.id === s.family).skills.every(x => answers.skills.includes(x.id)));
+  get('skills').replaceChildren(...show.map(s => {
+    const on = answers.skills.includes(s.id);
+    return chip('skill:' + s.id, s.name, on, () => {
+      answers.skills = on ? answers.skills.filter(x => x !== s.id) : [...answers.skills, s.id];
+    });
+  }));
+  get('based').replaceChildren(...Object.entries(BASED).map(([k, label]) => {
+    const on = answers.based.includes(k);
+    return chip('based:' + k, label, on, () => {
+      answers.based = on ? answers.based.filter(x => x !== k) : [...answers.based, k];
+    });
+  }));
+  if (focused?.startsWith(prefix + ':')) {
+    const same = [...document.querySelectorAll('[data-profile-choice]')].find(b => b.dataset.profileChoice === focused);
+    (same || get('search')).focus({preventScroll: true});
+  }
 }
 function finishSetup() {
   if (!draft.skills.length) return status('Tap at least one thing you do.', true);
@@ -225,15 +251,16 @@ function drawSources() {
 
 function draw() {
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === view)));
-  $('v-leads').hidden = view !== 'leads'; $('v-saved').hidden = view !== 'saved';
+  $('v-leads').hidden = view !== 'leads'; $('v-saved').hidden = view !== 'saved'; $('v-manage').hidden = view !== 'manage';
   $('intro').hidden = view !== 'leads'; $('how').hidden = view !== 'leads';
   drawTabs();
   if (view === 'leads') { drawLeads(); drawOptions(); drawSources(); }
   if (view === 'saved') drawSaved();
+  subscriptions?.refresh();
 }
 
 function wire() {
-  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; draw(); window.scrollTo({top: 0}); });
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { if (view === 'manage') subscriptions?.leaveManage(); view = b.dataset.view; draw(); window.scrollTo({top: 0}); });
   for (const id of ['q', 'region', 'when', 'sort', 'only-new', 'free', 'weak']) $(id).addEventListener('input', () => { limit = PAGE; drawLeads(); });
   $('kinds').replaceChildren(...Object.entries(KIND_LABEL).map(([k, label]) => {
     const b = el('button', {type: 'button', className: 'chip', textContent: label}); b.setAttribute('aria-pressed', 'false');
@@ -288,6 +315,14 @@ async function start() {
   if (shared?.name === 'A friend') shared.name = 'a friend';
   draw();
   if (!active) openSetup();
+  subscriptions = initSubscriptions({
+    getProfile: profile, getProfileName: profileName, chooseProfile: () => { openSetup(); $('s-families').querySelector('button')?.focus(); $('setup').scrollIntoView({block: 'start'}); }, drawQuestions,
+    kindLabels: KIND_LABEL,
+    showManage: () => { view = 'manage'; draw(); window.scrollTo({top: 0}); },
+    showLeads: () => { view = 'leads'; draw(); window.scrollTo({top: 0}); },
+  });
+  subscriptions.manageFromHash();
+  window.addEventListener('hashchange', () => subscriptions.manageFromHash());
 }
 
 start();

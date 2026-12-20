@@ -42,7 +42,7 @@ Grants, open calls, residencies, commissions, prizes and foundation funding for 
 
 Changing the Google password cancels app passwords. Make a new one and update the secret. Without the secrets, the job only prints the emails in its log.
 
-Public subscriptions (anyone, by email code) are being built: see `docs/public-subscriptions-plan.md`. Until then the GitHub digest above is the only sender; with `DROPBOX_APP_KEY` and `DROPBOX_REFRESH_TOKEN` it still reads the profile last saved in Enrico's Dropbox, which can no longer be changed from the page.
+Public subscriptions (anyone, by email code) are built but switched off: see `docs/public-subscriptions-plan.md`. Until separately approved activation and testing, the GitHub digest above is the only active sender; with `DROPBOX_APP_KEY` and `DROPBOX_REFRESH_TOKEN` it still reads the profile last saved in Enrico's Dropbox, which can no longer be changed from the page.
 
 ## Add or fix a source
 
@@ -64,4 +64,4 @@ Run `python3 scripts/collect.py --report "Source name"` to see what a source ret
 
 ## Tests
 
-`python3 -m unittest discover -s tests -p 'test_*.py'` and `node --test tests/*.test.mjs`
+`python3 -m unittest discover -s tests -p 'test_*.py'` and `node --test tests/*.test.mjs worker/test/worker.test.mjs`. Optional local browser check: `python tests/subscriptions_browser.py` with Python Playwright and Chrome/Chromium installed (`CHROMIUM_PATH` can point to a system browser). The mocked subscription/management journeys at desktop and phone widths also run on push before Pages upload; no real email or Worker calls are made.

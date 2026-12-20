@@ -6,6 +6,8 @@
 <title>Opportunities</title>
 <meta name="description" content="Grants, open calls, residencies, commissions and prizes for creative people. Checked every morning and matched to what you do.">
 <meta name="referrer" content="no-referrer">
+<!-- The public Turnstile site key is added only at the separately approved activation. -->
+<meta name="opportunities-turnstile-sitekey" content="">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:title" content="Opportunities"><meta property="og:description" content="Grants, open calls and residencies for creative people, checked daily and matched to what you do.">
 <style>
@@ -67,6 +69,30 @@ details{font-size:14px}summary{cursor:pointer;color:var(--muted)}
 details p{margin:6px 0;max-width:760px}
 .more-results{margin:18px 0}
 .empty{font-size:clamp(18px,2vw,22px);font-weight:700;letter-spacing:-.02em;margin:30px 0}
+/* weekly email - uses the same setup, buttons and profile chips */
+.email-box{max-width:680px}
+.email-box p{max-width:620px}
+.email-box h2,.manage-box h2{scroll-margin-top:85px}
+.email-box form{margin-top:18px}
+.email-box label.field{display:grid;gap:5px;font-weight:700;max-width:420px}
+.email-box input:not([type=checkbox]){border:1px solid var(--fg);border-radius:0;min-height:44px;padding:9px 10px;width:100%;font-weight:400}
+.email-box .check{align-items:flex-start;gap:10px;margin:16px 0}
+.email-box .check input{width:18px;height:18px;flex:none;margin:2px 0 0}
+.email-box .btn,.manage-box .btn{min-height:44px}
+.email-box .btn:disabled,.manage-box .btn:disabled{opacity:.6;cursor:wait}
+.email-box .btn.primary:hover,.manage-box .btn.primary:hover{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff}
+.email-box .small,.manage-box .small{line-height:1.5}
+.email-box .link,.manage-box .link{min-height:44px}
+.email-box .turnstile{margin:12px 0;min-width:0}
+.email-box #sub-privacy{margin:20px 0 0}
+.email-box .feedback,.manage-box .feedback{min-height:1.45em;margin:12px 0 0}
+.feedback.bad{color:var(--red)}
+.manage-box{max-width:760px}
+.manage-box .chips button{min-height:44px}
+.manage-box .opts label.f{min-width:0}
+.manage-box .opts select,.manage-box .opts input{min-height:44px;max-width:100%}
+.manage-box .panel{margin-top:24px}
+@media(max-width:480px){.email-box .go,.manage-box .go{align-items:stretch}.email-box .go .btn,.manage-box .go .btn{width:100%}}
 /* more options */
 .panel{border-top:1px solid var(--fg);margin-top:36px;padding-top:6px}
 .panel>summary{font-size:14px;font-weight:700;color:var(--fg);padding:8px 0}
@@ -136,6 +162,28 @@ code{font:12px ui-monospace,monospace;background:#f3f3f3;padding:1px 4px;word-br
   <button id="more" class="btn more-results" type="button" hidden>Show more</button>
   <p id="none" class="empty" hidden>Nothing here yet. Try “Show weaker matches” under More options, or tap Change.</p>
 
+  <section id="subscribe" class="setup email-box" aria-labelledby="sub-title" hidden>
+   <h2 id="sub-title">Get these every Monday by email</h2>
+   <div id="sub-choose" hidden><p>Choose what you do first so we can match the calls to you.</p><button type="button" class="btn" id="sub-choose-profile">Choose my profile</button></div>
+   <div id="sub-closed" hidden><p>Subscriptions are paused for now. You can still browse and save calls.</p></div>
+   <form id="sub-request" aria-describedby="sub-privacy" hidden>
+    <p class="small" id="sub-profile"></p>
+    <label class="field" for="sub-email">Email address<input id="sub-email" type="email" autocomplete="email" maxlength="254" required></label>
+    <label class="check"><input id="sub-consent" type="checkbox" required><span>Email me my Opportunities matches every Monday. I can unsubscribe at any time.</span></label>
+    <div id="sub-turnstile" class="turnstile"></div>
+    <button type="button" class="link" id="sub-retry" hidden>Retry verification</button>
+    <div class="go"><button type="submit" class="btn primary" id="sub-send">Send code</button></div>
+   </form>
+   <form id="sub-confirm" hidden>
+    <p id="sub-code-help">Enter the six-digit code from opportunities@cardopoli.com. It expires after ten minutes.</p>
+    <label class="field" for="sub-code">Confirmation code<input id="sub-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></label>
+    <div class="go"><button type="submit" class="btn primary" id="sub-confirm-button">Confirm subscription</button><button type="button" class="link" id="sub-back">Change email or request a new code</button></div>
+   </form>
+   <div id="sub-done" hidden><p>You're subscribed. Look out for your matches on Monday.</p><div class="go"><button type="button" class="btn" id="sub-manage">Change my email profile</button></div></div>
+   <p id="sub-feedback" class="feedback" role="status" aria-live="polite"></p>
+   <p class="small" id="sub-privacy">We store your email address, the profile you chose and when you subscribed, only to send you this weekly email. We don't share it or use it for anything else, and the emails contain no tracking. Every email has a link to change your profile or unsubscribe; unsubscribing stops the emails straight away. Run by Enrico Policardo (cardopoli.com). Questions: opportunities@cardopoli.com.</p>
+  </section>
+
   <details id="options" class="panel"><summary>More options</summary>
    <div class="opts">
     <label class="f">Closing<select id="when"><option value="">Any time</option><option value="14">In the next 2 weeks</option><option value="30">In the next month</option><option value="90">In the next 3 months</option><option value="rolling">No deadline (rolling)</option></select></label>
@@ -162,6 +210,36 @@ code{font:12px ui-monospace,monospace;background:#f3f3f3;padding:1px 4px;word-br
    </div>
   </details>
  </div>
+</section>
+
+<section id="v-manage" hidden>
+ <section class="setup manage-box" aria-labelledby="manage-title">
+  <h2 id="manage-title" tabindex="-1">Change my email profile</h2>
+  <p id="manage-email" class="small" hidden></p>
+  <p id="manage-feedback" class="feedback" role="status" aria-live="polite"></p>
+  <button type="button" class="link" id="manage-retry" hidden>Try again</button>
+  <form id="manage-form" hidden>
+   <div class="q"><h3>1. What do you do? <small>Tap all that apply</small></h3>
+    <div id="m-families" class="chips"></div>
+    <input id="m-search" type="search" placeholder="Something more specific? Try ceramics, photobook, choreography…" aria-label="Find a specific skill">
+    <div id="m-skills" class="chips"></div>
+   </div>
+   <div class="q"><h3>2. Where are you based?</h3><div id="m-based" class="chips"></div></div>
+   <details class="panel"><summary>More matching options</summary>
+    <div class="opts">
+     <label class="f">Applying as<select id="m-as"><option value="both">A person or an organisation</option><option value="individual">A person</option><option value="organisation">An organisation</option></select></label>
+     <label class="f">Career stage<select id="m-stage"><option value="any">Any stage</option><option value="emerging">Emerging</option><option value="established">Established</option></select></label>
+     <label class="f">Match<select id="m-breadth"><option value="0">Only exactly what I ticked</option><option value="1">Also my wider field</option><option value="2">Also neighbouring fields and open-to-all calls</option></select></label>
+     <div><h4>Fees</h4><label class="check"><input id="m-free" type="checkbox">Free to enter only</label></div>
+     <div class="wide"><h4>Types of call</h4><div id="m-kinds" class="chips"></div></div>
+     <label class="f wide">Never show calls mentioning<input id="m-exclude" type="text" placeholder="comma separated"></label>
+    </div>
+   </details>
+   <div class="go"><button type="submit" class="btn primary" id="manage-save">Save email profile</button></div>
+   <p id="manage-save-feedback" class="feedback" role="status" aria-live="polite"></p>
+  </form>
+  <div class="go"><button type="button" id="manage-exit" class="link">Back to opportunities</button></div>
+ </section>
 </section>
 
 <section id="v-saved" hidden>
