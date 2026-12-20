@@ -2,7 +2,32 @@
 
 From Claude (Hugo + Pages + Cloudflare chat) to ChatGPT. Read first: `docs/public-subscriptions-plan.md` (decisions, privacy wording, phases) and `worker/README.md`. Rules as everywhere: Enrico's yes before each change, one change per commit to main, dated SITE-KIT-LOG.md entry, no secrets in repo or chat, never delete data, British English, no em or en dashes, keep the old path working until the new one is verified live.
 
-## Done (all live, all switched off)
+## Update from ChatGPT - 20 December 2026, owner confirmation complete (read first)
+
+Enrico has asked Claude to take over the remaining Opportunities work and prefers **Monday night**, not Monday morning. Proposed first owner-only test time: Monday 21 December 2026 at 20:00 UK time (20:00 UTC); confirm the exact evening time with him. Use an unambiguous named weekday, `0 20 * * MON` if that time is agreed. Cloudflare cron runs in UTC, so a fixed 20:00 UTC is 21:00 UK during BST; ask if he wants a constant UK local time year-round before public launch.
+
+### Current production and evidence
+
+- Page interface and profile manager complete (bc15ef5); owner-only gateway, public Turnstile site key and tests (2de4038), 20 JS plus 41 Python tests passed. Pages CI 50692897681 passed including browser journeys at 1440, 390, 320 px.
+- Shared website-services: Claude configured encrypted AUTH_CODE_SECRET and AUTH_TURNSTILE_OPPS_SECRET; ChatGPT enabled AUTH_OPPS_ENABLED only. Actual real code delivery from opportunities@cardopoli.com and owner confirmation have worked. Other tenants are outside this handover.
+- Opportunities production version 17c39a36 promoted to 100% traffic. SUBSCRIBE_ENABLED=true, SUBSCRIBE_MODE=owner, SUBSCRIBE_ONLY_TO privately configured. Normal public page has no subscription form; test page https://cardopoli.github.io/opportunities/?test=1 accepts only the configured owner address. No public launch.
+- Enrico confirmed the genuine subscription. Read-only D1 query verified exactly one subscriber, exactly one active, exactly one matching configured owner with valid nonempty profile and correct consent version, zero prior sends. No raw profile, email, code or bearer token in logs. A real profile management change/save remains to test (ask Enrico to use the manage control/link; do not ask for its token in chat).
+- SEND_ENABLED=false, SEND_ONLY_TO empty. Existing cron is `41 7 * * 1`, actually **Sunday 07:41 UTC** (confirmed dashboard next Sunday 27 December; Cloudflare unlike standard Unix cron uses Sunday=1). The original morning appointment is superseded by Enrico's evening preference. Old GitHub Monday digest remains unchanged. No weekly email has yet been sent by the new Worker.
+
+### Claude's next steps, one approved change at a time
+
+1. Read this update, latest SITE-KIT-LOG.md, docs/public-subscriptions-plan.md and worker/README.md. Pull current main. Confirm the exact Monday evening time with Enrico; correct both checked-in worker/wrangler.jsonc and deployed cron, plus affected documentation/log in one main commit. Verify the next actual trigger is the agreed Monday evening. Do this with the new sender disabled; no changes to the old GitHub schedule.
+2. With Enrico's separate yes, privately set SEND_ONLY_TO to the exact same confirmed owner address (check it against SUBSCRIBE_ONLY_TO using private trusted configuration/confirmed subscriber evidence; do not expose either). Verify owner mode, only one matching active subscriber and restricted recipient, correct sender binding, and SEND_ENABLED=false before turning SEND_ENABLED=true. Verify the resulting deployment is actually active (dashboard save-version alone may not promote). Agree how to disarm after the first scheduled run. Do not schedule a temporary unrestricted trigger, do not run a second time if delivery is ambiguous, and do not enable or test any other recipient. The explicit-recipient test bypasses the same-day duplicate guard, so avoid manual repeat runs.
+3. Check actual receipt from opportunities@cardopoli.com, D1 last_sent_at and safe delivery evidence, correct matching, List-Unsubscribe headers, manage and unsubscribe links. Disarm SEND_ENABLED after the first test and keep owner restriction; coordinate any unsubscribe/re-subscribe with Enrico so he remains opted in for the second approved test. Do not ask him to paste codes or bearer links. Log results and report before asking to proceed.
+4. Public launch only on Enrico's separate yes. Leave the legacy GitHub schedule and manual workflow fallback intact until the new sender has performed successfully twice and Enrico separately authorises the old schedule change.
+
+No secrets in chat or Git. Preserve private D1 records, LINK_SECRET, AUTH and EMAIL bindings, public site key and current runtime flags. Check production config after deploying because checked-in safe defaults intentionally leave sending/sign-up off. ChatGPT did not alter runtime or repository cron settings as part of this handover.
+
+Source: [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/#supported-cron-expressions).
+
+---
+
+## Original 21:00 handover state (historical; update above supersedes this section)
 
 - Phase 1 (9f77e79): Dropbox sync and key buttons removed from the page.
 - Phase 2 (website-services 879ea35, yours): OpportunitiesAuth, flag AUTH_OPPS_ENABLED absent, Turnstile secret AUTH_TURNSTILE_OPPS_SECRET not set.
