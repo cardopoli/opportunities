@@ -21,7 +21,7 @@ Grants, open calls, residencies, commissions, prizes and foundation funding for 
 
   The examples are in `data/profiles.json`. Anyone can make their own on the page, then share it as a link (`#p=...`).
 - **Matching** is plain keyword counting, no AI. `assets/score.mjs` (the page) and `scripts/scoring.py` (the email) follow the same rules, and `tests/fixtures/opps-score.json` keeps them in step. Each lead shows why it matched.
-- **The pipeline** (Shortlist, Preparing, Submitted, Result, with notes) lives in your browser. It can sync privately to your own Dropbox app folder (`/opportunities/pipeline.json`), and saved profiles go with it.
+- **The pipeline** (Shortlist, Preparing, Submitted, Result, with notes) lives in your browser. Download a backup to move it to another device. (Dropbox sync was removed on 20 Dec 2026 when Opportunities opened to everyone.)
 - **Every Monday (07:41 UTC)** `.github/workflows/weekly-email.yml` sends each person on the list their own summary: new matches, anything closing soon, and sources not answering.
 
 ## Set up the weekly email (once, about five minutes)
@@ -42,9 +42,7 @@ Grants, open calls, residencies, commissions, prizes and foundation funding for 
 
 Changing the Google password cancels app passwords. Make a new one and update the secret. Without the secrets, the job only prints the emails in its log.
 
-## Dropbox sync (optional, per person)
-
-Create an app at dropbox.com/developers/apps with **App folder** access and the permissions `files.content.read`, `files.content.write` and `files.metadata.read`. Under **Redirect URIs** add `https://cardopoli.github.io/opportunities/`. Then paste the app key on the Pipeline page.
+Public subscriptions (anyone, by email code) are being built: see `docs/public-subscriptions-plan.md`. Until then the GitHub digest above is the only sender; with `DROPBOX_APP_KEY` and `DROPBOX_REFRESH_TOKEN` it still reads the profile last saved in Enrico's Dropbox, which can no longer be changed from the page.
 
 ## Add or fix a source
 

@@ -1,5 +1,4 @@
 import {match, index, daysLeft, money, ics, encodeProfile, decodeProfile, BASED} from './score.mjs';
-import {KitchenDropbox, authURL, random, challenge, callbackURL, validateCallback} from './dropbox.mjs';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null && k !== false)); return e; };
@@ -16,7 +15,8 @@ let data = {items: [], sources: []}, tree = {families: []}, idx = index(tree), p
 let mine = read(K.mine, []), active = read(K.active, null), shared = null, draft = null;
 let state = Object.assign({pipeline: {}, hidden: {}, updatedAt: 0}, read(K.state, {}));
 let view = 'leads', kinds = new Set(), limit = PAGE, lastVisit = null;
-let db = null, session = read(K.auth) || null, syncTimer = 0;
+// Dropbox sync was removed on 20 Dec 2026 (Opportunities opened to everyone); old copy in cardopoli/archive.
+try { localStorage.removeItem(K.auth); localStorage.removeItem(K.key); } catch {}
 
 function status(msg, bad = false) { const s = $('status'); s.textContent = msg || ''; s.classList.toggle('bad', !!bad); }
 const fmtDate = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
@@ -79,7 +79,7 @@ function finishSetup() {
 }
 
 // ---------- state & sync ----------
-function save() { state.updatedAt = Date.now(); write(K.state, state); if (db) { clearTimeout(syncTimer); syncTimer = setTimeout(() => push().catch(e => status(e.message, true)), 1200); } }
+function save() { state.updatedAt = Date.now(); write(K.state, state); }
 function mergeStates(a, b) {
   const out = {pipeline: {...a.pipeline}, hidden: {...a.hidden, ...b.hidden}, updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0)};
   for (const [id, p] of Object.entries(b.pipeline || {})) if (!out.pipeline[id] || (p.updatedAt || 0) > (out.pipeline[id].updatedAt || 0)) out.pipeline[id] = p;
@@ -93,40 +93,6 @@ function takeProfiles(list) {
   if (!active || active === 'me') { active = 'me'; write(K.active, active); }
   return true;
 }
-async function pull() {
-  let remote = null;
-  try { remote = JSON.parse(await db.download('/opportunities/pipeline.json')); } catch (e) { if (e.status && e.status !== 409) throw e; }
-  if (remote) { state = mergeStates(state, remote); write(K.state, state); if (takeProfiles(remote.profiles) && !$('setup').hidden) closeSetup(); }
-  if (!remote || (mine[0]?.updatedAt || 0) > (remote.profiles?.[0]?.updatedAt || 0) || (state.updatedAt || 0) > (remote.updatedAt || 0)) await push();
-}
-async function push() { await db.upload('/opportunities/pipeline.json', JSON.stringify({...state, profiles: mine, v: 2}, null, 1)); status('Saved to Dropbox.'); }
-async function connect() {
-  const key = $('app-key').value.trim() || read(K.key, '');
-  if (!/^[A-Za-z0-9_-]{5,100}$/.test(key)) { $('sync-setup').open = true; $('app-key').focus(); throw Error('Add your Dropbox app key first (see One-off setup).'); }
-  write(K.key, key);
-  const verifier = random(), st = random(), redirect = callbackURL(location.href);
-  sessionStorage.setItem(K.pending, JSON.stringify({key, verifier, state: st, redirect, remember: true, created: Date.now()}));
-  location.assign(authURL(key, redirect, st, await challenge(verifier)));
-}
-async function callback() {
-  const u = new URL(location.href);
-  if (!u.searchParams.has('code') && !u.searchParams.has('error')) return;
-  const pending = JSON.parse(sessionStorage.getItem(K.pending) || 'null'); sessionStorage.removeItem(K.pending);
-  history.replaceState(null, '', callbackURL(location.href));
-  validateCallback(pending, u.searchParams.get('state'));
-  if (u.searchParams.has('error')) throw Error('Dropbox connection was cancelled.');
-  session = {key: pending.key, remember: true};
-  db = new KitchenDropbox(session, s => write(K.auth, s));
-  await db.token({client_id: pending.key, grant_type: 'authorization_code', code: u.searchParams.get('code'), code_verifier: pending.verifier, redirect_uri: pending.redirect});
-  view = 'saved';
-}
-function disconnect() {
-  const access = db?.session?.access_token; db?.close(); db = null; session = null; localStorage.removeItem(K.auth);
-  if (access) fetch('https://api.dropboxapi.com/2/auth/token/revoke', {method: 'POST', headers: {Authorization: 'Bearer ' + access}, referrerPolicy: 'no-referrer'}).catch(() => {});
-  drawSync(); status('Dropbox disconnected. Everything stays in this browser.');
-}
-function drawSync() { $('sync-on').hidden = !db; $('sync-off').hidden = !!db; $('email-keys').hidden = !db; $('callback').textContent = callbackURL(location.href); $('app-key').value = read(K.key, ''); }
-
 // ---------- leads ----------
 function filtered() {
   const p = profile(), q = $('q').value.trim().toLowerCase(), region = $('region').value, w = $('when').value, sort = $('sort').value;
@@ -230,11 +196,6 @@ async function addByLink() {
   const known = data.items.find(i => i.url === url);
   if (known) { saveLead(known); $('add-url').value = ''; drawSaved(); return status('Saved.'); }
   let found = {};
-  if (db && !title) {
-    status('Reading the page through your Dropbox…');
-    const path = `/opportunities/inbox/${Date.now()}.html`;
-    try { await db.saveUrl(path, url); found = readCall(await db.download(path)); } catch (e) { status(e.message + ' Add a title by hand instead.', true); } finally { db.remove(path).catch(() => {}); }
-  }
   const t = title || found.title;
   if (!t) { $('add-title').focus(); throw Error('Add a title for this call.'); }
   const id = 'own-' + Date.now().toString(36);
@@ -294,17 +255,11 @@ function wire() {
   $('ics-all').onclick = () => { const items = Object.values(state.pipeline).filter(p => p && !p.deleted && p.item?.deadline && p.stage !== 'result').map(p => p.item); if (!items.length) return status('No saved deadlines yet.'); download(ics(items), 'opportunities-deadlines.ics', 'text/calendar'); };
   $('backup').onclick = () => download(JSON.stringify({...state, profiles: mine, v: 2}, null, 1), `opportunities-backup-${today.toISOString().slice(0, 10)}.json`, 'application/json');
   $('restore').onchange = e => { if (e.target.files[0]) importBackup(e.target.files[0]); e.target.value = ''; };
-  $('connect').onclick = () => connect().catch(e => status(e.message, true));
-  $('disconnect').onclick = disconnect;
-  $('copy-key1').onclick = () => copy(db?.session?.key || read(K.key, ''), 'Key 1 copied. In GitHub, add it as DROPBOX_APP_KEY.');
-  $('copy-key2').onclick = () => { const t = db?.session?.refresh_token; if (!t) return status('Connect Dropbox first.', true); copy(t, 'Key 2 copied. In GitHub, add it as DROPBOX_REFRESH_TOKEN. Keep it private, like a password.'); };
   const regions = [...new Set(data.items.map(i => i.region).filter(Boolean))].sort((a, b) => (REGION_LABEL[a] || a).localeCompare(REGION_LABEL[b] || b));
   $('region').append(...regions.map(r => el('option', {value: r, textContent: REGION_LABEL[r] || r})));
 }
 
 async function start() {
-  try { await callback(); } catch (e) { status(e.message, true); }
-  if (!db && session?.refresh_token) db = new KitchenDropbox(session, s => write(K.auth, s));
   try {
     const [d, p, t, s] = await Promise.all([
       fetch('data/opportunities.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw Error('The first daily check has not run yet. Try again in a few minutes.'); return r.json(); }),
@@ -326,14 +281,13 @@ async function start() {
   lastVisit = marks.previous;
   if (lastVisit) $('only-new-label').textContent = `Only new since my last visit (${data.items.filter(i => i.first_seen > lastVisit && i.status !== 'closed').length})`;
   else $('only-new-wrap').hidden = true;
-  wire(); drawSync();
+  wire();
   const examples = $('s-examples');
   for (const pr of presets) examples.append(el('button', {type: 'button', className: 'link', textContent: pr.name, onclick: () => { closeSetup(); setActive('preset:' + pr.id); }}));
   examples.append(el('button', {type: 'button', className: 'link', textContent: 'Everything', onclick: () => { closeSetup(); setActive('all'); }}));
   if (shared?.name === 'A friend') shared.name = 'a friend';
   draw();
   if (!active) openSetup();
-  if (db) pull().then(() => { draw(); status('Synced with Dropbox.'); }).catch(e => status(e.message, true));
 }
 
 start();

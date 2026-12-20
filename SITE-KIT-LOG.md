@@ -15,3 +15,7 @@ Approved by Enrico (newsletter with a code, remove his Dropbox bits, Claude adds
 ## 20 December 2026 - Plan decisions recorded
 
 Enrico's answers added to docs/public-subscriptions-plan.md: standard privacy note (text in the plan), workers.dev address, 200-subscriber cap for the first month, public emails list leads only.
+
+## 20 December 2026 - Phase 1: Dropbox sync and key buttons removed from the page
+
+Approved by Enrico. index.html: the panel is now "Calendar and backup" (calendar, download and restore backup). assets/app.mjs: Dropbox connect, sync, pull/push, add-by-link page reading and "Copy key" buttons removed; old local Dropbox session and app key cleared from the browser (not revoked, so the GitHub digest's refresh token keeps working). assets/dropbox.mjs and dropbox-core.mjs removed from the live repo. Previous page archived in cardopoli/archive (aebb944, opportunities/v1-2026-12-20-before-public). README updated. Tests: score tests 6 pass, Python 41 pass, headless browser check desktop and phone.
