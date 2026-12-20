@@ -9,8 +9,9 @@ Live at https://opportunities.cardopoli.workers.dev (API only; the page stays on
 
 ## Switches (Worker variables)
 
-- `SUBSCRIBE_ENABLED` "true" opens sign-up (website-services also needs `AUTH_OPPS_ENABLED` and the Turnstile secret).
-- `SEND_ENABLED` "true" lets the Monday cron send. `SEND_ONLY_TO` limits a send to one address (test).
+- `SUBSCRIBE_ENABLED` "true" enables sign-up only with an explicit `SUBSCRIBE_MODE`: "owner" for the rehearsal or "public" after Enrico approves launch. Missing or unknown mode fails closed. Website-services also needs `AUTH_OPPS_ENABLED` and the Turnstile secret.
+- Owner mode requires private secret `SUBSCRIBE_ONLY_TO` set to the owner's exact email address. Both code and confirmation endpoints refuse any other address before calling AUTH. Ordinary visitors see no box; the rehearsal link adds `?test=1` (this is only a display switch; the address restriction is server-side).
+- `SEND_ENABLED` "true" lets the Monday cron send. `SEND_ONLY_TO` limits a send to one address (test). Outside public mode the sender refuses to run unless this exactly matches the configured owner address.
 - `CAP` (200): new sign-ups refused at this many active subscribers.
 
 ## Tests and deploy

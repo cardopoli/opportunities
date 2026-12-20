@@ -21,7 +21,7 @@ function d1() {
 function env(over = {}) {
   const sent = [], auth = [];
   return {
-    sent, auth, DB: d1(), LINK_SECRET: 'x'.repeat(40), SUBSCRIBE_ENABLED: 'true', SEND_ENABLED: 'true', CAP: '200', WORKER_HOST: 'opportunities.example.workers.dev',
+    sent, auth, DB: d1(), LINK_SECRET: 'x'.repeat(40), SUBSCRIBE_ENABLED: 'true', SUBSCRIBE_MODE: 'public', SEND_ENABLED: 'true', CAP: '200', WORKER_HOST: 'opportunities.example.workers.dev',
     AUTH: {
       requestCode: async p => { auth.push(['request', p]); return {ok: true, challenge: 'c'.repeat(64)}; },
       verifyCode: async p => { auth.push(['verify', p]); return p.code === '123456' ? {ok: true, email: p.email} : {ok: false, reason: 'invalid-or-expired'}; },
@@ -133,4 +133,36 @@ test('other paths 404; preflight allowed only for the page origin header set', a
   assert.equal((await worker.fetch(new Request('https://w.example/'), e)).status, 404);
   const pre = await handle(new Request('https://w.example/api/code', {method: 'OPTIONS'}), e);
   assert.equal(pre.status, 204); assert.equal(pre.headers.get('access-control-allow-origin'), ORIGIN);
+});
+
+test('owner rehearsal: hidden for ordinary visitors, fail closed without owner, only configured address can request and confirm', async () => {
+  const owner = 'owner@example.com', other = 'other@example.com';
+  const e = env({SUBSCRIBE_MODE: 'owner', SUBSCRIBE_ONLY_TO: ' Owner@Example.com '});
+  const body = email => ({email, profile, consent: true, turnstile: 'tok'});
+  assert.deepEqual((await call(e, '/api/status', {}))[1], {ok: true, open: false});
+  assert.deepEqual((await call(e, '/api/status', {preview: true}))[1], {ok: true, open: true});
+  assert.equal((await call(e, '/api/code', body(other)))[1].reason, 'closed');
+  assert.equal((await call(e, '/api/confirm', {email: other, code: '123456', challenge: 'c'.repeat(64)}))[1].reason, 'closed');
+  assert.equal(e.auth.length, 0, 'rejected requests never reach authentication');
+  const [, a] = await call(e, '/api/code', body(owner));
+  assert.ok(a.challenge);
+  assert.equal((await call(e, '/api/confirm', {email: other, code: '123456', challenge: a.challenge}))[1].reason, 'closed');
+  const [s, b] = await call(e, '/api/confirm', {email: ' OWNER@example.com ', code: '123456', challenge: a.challenge});
+  assert.equal(s, 200); assert.ok(b.manage);
+  assert.deepEqual(e.DB.raw.prepare('SELECT email FROM subscribers').all().map(x => x.email), [owner]);
+  for (const over of [{SUBSCRIBE_MODE: 'owner', SUBSCRIBE_ONLY_TO: ''}, {SUBSCRIBE_MODE: undefined}, {SUBSCRIBE_MODE: 'typo'}, {SUBSCRIBE_MODE: 'owner', SUBSCRIBE_ONLY_TO: owner, SUBSCRIBE_ENABLED: 'false'}]) {
+    const closed = env(over);
+    assert.equal((await call(closed, '/api/status', {preview: true}))[1].open, false);
+    assert.equal((await call(closed, '/api/code', body(owner)))[1].reason, 'closed');
+    assert.equal(closed.auth.length, 0);
+  }
+});
+
+test('owner rehearsal sender cannot send without the exact SEND_ONLY_TO restriction', async () => {
+  const e = env({SUBSCRIBE_MODE: 'owner', SUBSCRIBE_ONLY_TO: 'owner@example.com'});
+  assert.match((await weekly(e)).skipped, /Owner-only/);
+  assert.match((await weekly({...e, SEND_ONLY_TO: 'other@example.com'})).skipped, /Owner-only/);
+  assert.match((await weekly({...e, SUBSCRIBE_MODE: undefined, SEND_ONLY_TO: 'owner@example.com'})).skipped, /Owner-only/);
+  assert.deepEqual(await weekly({...e, SEND_ONLY_TO: 'owner@example.com'}), {sent: 0, failed: []});
+  assert.equal(e.sent.length, 0);
 });

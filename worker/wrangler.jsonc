@@ -16,10 +16,11 @@
   "triggers": {"crons": ["41 7 * * 1"]},
   "vars": {
     "SUBSCRIBE_ENABLED": "false",
+    "SUBSCRIBE_MODE": "owner",
     "SEND_ENABLED": "false",
     "SEND_ONLY_TO": "",
     "CAP": "200",
     "WORKER_HOST": "opportunities.cardopoli.workers.dev"
   }
-  // Secret (set privately, never in the repo): LINK_SECRET, 32+ random characters.
+  // Secrets (set privately, never in the repo): LINK_SECRET, 32+ random characters; SUBSCRIBE_ONLY_TO, owner test address.
 }

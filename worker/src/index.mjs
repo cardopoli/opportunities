@@ -1,6 +1,7 @@
 // Opportunities subscriptions: confirm by emailed code (website-services OpportunitiesAuth), private D1 list,
 // manage and one-click unsubscribe by signed links, weekly send on a Monday cron.
-// Off switches: SUBSCRIBE_ENABLED and SEND_ENABLED must be exactly "true". SEND_ONLY_TO limits a send to one address.
+// Off switches: SUBSCRIBE_ENABLED and SEND_ENABLED must be exactly "true". Explicit mode is required for subscriptions and sending.
+// Owner mode additionally requires the private SUBSCRIBE_ONLY_TO address.
 import {index as indexTree, decodeProfile, encodeProfile} from '../../assets/score.mjs';
 import {build, render, viewLink, PAGE} from './email.mjs';
 
@@ -15,6 +16,11 @@ const now = () => new Date().toISOString();
 const emailOf = v => typeof v === 'string' ? v.trim().toLowerCase() : '';
 const emailOk = v => v.length <= 254 && /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(v);
 const on = v => v === 'true';
+const subscriptionMode = env => env.SUBSCRIBE_MODE === 'public' ? 'public'
+  : env.SUBSCRIBE_MODE === 'owner' && emailOk(emailOf(env.SUBSCRIBE_ONLY_TO)) ? 'owner' : 'closed';
+const subscriptionOpen = env => on(env.SUBSCRIBE_ENABLED) && subscriptionMode(env) !== 'closed';
+const allowedEmail = (env, email) => subscriptionMode(env) === 'public'
+  || (subscriptionMode(env) === 'owner' && email === emailOf(env.SUBSCRIBE_ONLY_TO));
 
 // ---------- signed links ----------
 async function mac(env, text) {
@@ -57,10 +63,11 @@ async function body(req) {
 const activeCount = env => env.DB.prepare('SELECT COUNT(*) AS n FROM subscribers WHERE confirmed_at IS NOT NULL AND unsubscribed_at IS NULL').first('n');
 
 async function requestCode(req, env) {
-  if (!on(env.SUBSCRIBE_ENABLED)) return json({ok: false, reason: 'closed'}, 503);
+  if (!subscriptionOpen(env)) return json({ok: false, reason: 'closed'}, 503);
   const b = await body(req);
   const email = emailOf(b?.email), profile = cleanProfile(b?.profile);
   if (!b || !emailOk(email) || !profile || b.consent !== true) return json({ok: false, reason: 'invalid'}, 400);
+  if (!allowedEmail(env, email)) return json({ok: false, reason: 'closed'}, 503);
   const existing = await env.DB.prepare('SELECT id FROM subscribers WHERE email = ? AND confirmed_at IS NOT NULL AND unsubscribed_at IS NULL').bind(email).first();
   if (!existing && (await activeCount(env)) >= Number(env.CAP || 200)) return json({ok: false, reason: 'full'}, 503);
   const r = await env.AUTH.requestCode({origin: ORIGIN, email, ip: req.headers.get('cf-connecting-ip') || '', turnstile: b.turnstile});
@@ -73,10 +80,11 @@ async function requestCode(req, env) {
 }
 
 async function confirm(req, env) {
-  if (!on(env.SUBSCRIBE_ENABLED)) return json({ok: false, reason: 'closed'}, 503);
+  if (!subscriptionOpen(env)) return json({ok: false, reason: 'closed'}, 503);
   const b = await body(req);
   const email = emailOf(b?.email);
   if (!b || !emailOk(email) || typeof b.code !== 'string' || typeof b.challenge !== 'string') return json({ok: false, reason: 'invalid'}, 400);
+  if (!allowedEmail(env, email)) return json({ok: false, reason: 'closed'}, 503);
   const pending = await env.DB.prepare('SELECT profile FROM pending WHERE challenge = ? AND email = ?').bind(b.challenge, email).first();
   if (!pending) return json({ok: false, reason: 'invalid-or-expired'}, 400);
   const r = await env.AUTH.verifyCode({origin: ORIGIN, email, code: b.code, challenge: b.challenge});
@@ -131,7 +139,10 @@ export async function handle(req, env) {
     if (req.method === 'POST' && url.pathname === '/api/confirm') return confirm(req, env);
     if (req.method === 'POST' && url.pathname === '/api/profile/get') return profileGet(req, env);
     if (req.method === 'POST' && url.pathname === '/api/profile') return profileSave(req, env);
-    if (req.method === 'POST' && url.pathname === '/api/status') return json({ok: true, open: on(env.SUBSCRIBE_ENABLED) && (await activeCount(env)) < Number(env.CAP || 200)});
+    if (req.method === 'POST' && url.pathname === '/api/status') {
+      const visible = subscriptionMode(env) === 'public' || (subscriptionMode(env) === 'owner' && (await body(req))?.preview === true);
+      return json({ok: true, open: subscriptionOpen(env) && visible && (await activeCount(env)) < Number(env.CAP || 200)});
+    }
   }
   return new Response('Not found', {status: 404});
 }
@@ -139,11 +150,14 @@ export async function handle(req, env) {
 // ---------- weekly send ----------
 export async function weekly(env, today = new Date()) {
   if (!on(env.SEND_ENABLED)) return {skipped: 'SEND_ENABLED is off'};
+  const only = emailOf(env.SEND_ONLY_TO || '');
+  // Before public launch an accidental unrestricted send fails closed.
+  if (subscriptionMode(env) !== 'public' && (!only || !allowedEmail(env, only))) return {skipped: 'Owner-only sender requires its configured recipient'};
   const {results} = await env.DB.prepare('SELECT id, email, profile, last_sent_at FROM subscribers WHERE confirmed_at IS NOT NULL AND unsubscribed_at IS NULL').all();
   if (!results.length) return {sent: 0, failed: []};
   const get = p => fetch(PAGE + p, {cf: {cacheTtl: 0}}).then(r => { if (!r.ok) throw Error(p + ' ' + r.status); return r.json(); });
   const [data, tree] = await Promise.all([get('data/opportunities.json'), get('data/skills.json')]);
-  const idx = indexTree(tree), only = emailOf(env.SEND_ONLY_TO || '');
+  const idx = indexTree(tree);
   const week = today.toISOString().slice(0, 10);
   let sent = 0; const failed = [];
   for (const s of results) {

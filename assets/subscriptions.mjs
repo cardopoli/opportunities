@@ -273,6 +273,7 @@ export function initSubscriptions({getProfile, getProfileName, chooseProfile, dr
     } else feedback('manage-save-feedback', messageFor(r.reason, 'manage'), true);
   };
 
-  post('status', {}).then(r => { open = r.ok === true && r.open === true; refresh(); });
+  const preview = new URLSearchParams(location.search).get('test') === '1';
+  post('status', preview ? {preview: true} : {}).then(r => { open = r.ok === true && r.open === true; refresh(); });
   return {refresh, manageFromHash, leaveManage};
 }

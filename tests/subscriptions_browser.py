@@ -25,11 +25,11 @@ def run(browser, origin, width):
     page = ctx.new_page()
     requests, errors = [], []
     page.on('pageerror', lambda error: errors.append(str(error)))
-    settings = {'open': False, 'request_reason': None, 'manage_failure': False, 'key': False}
+    settings = {'open': False, 'owner': False, 'request_reason': None, 'manage_failure': False, 'key': False}
     def document(route):
         body = (ROOT / 'index.html').read_text()
-        if settings['key']:
-            body = body.replace('name="opportunities-turnstile-sitekey" content=""', 'name="opportunities-turnstile-sitekey" content="mock-public-key"')
+        key = 'mock-public-key' if settings['key'] else ''
+        body = re.sub(r'(name="opportunities-turnstile-sitekey" content=")[^"]*(")', lambda m: m[1] + key + m[2], body)
         route.fulfill(status=200, content_type='text/html', body=body)
     page.route(re.compile(re.escape(origin) + r'/($|\?)'), document)
     def api(route):
@@ -41,7 +41,7 @@ def run(browser, origin, width):
         requests.append((path, body))
         status, response = 200, {'ok': True}
         if path == 'status':
-            response['open'] = settings['open']
+            response['open'] = settings['open'] and (not settings['owner'] or body.get('preview') is True)
         elif path == 'code':
             assert body['consent'] is True and body['turnstile'] == 'mock-verification'
             assert body['profile']['skills']
@@ -87,8 +87,10 @@ def run(browser, origin, width):
     assert [p for p,_ in requests] == ['status']
     assert not page.evaluate('Boolean(window.turnstile)')
     # A missing production site key cannot initiate an email.
-    settings['open'] = True
+    settings['open'], settings['owner'] = True, True
     page.reload()
+    expect(page.locator('#subscribe')).to_be_hidden()
+    page.goto(origin + '/?test=1')
     expect(page.locator('#subscribe')).to_be_visible()
     page.locator('#sub-email').fill('test@example.test')
     page.locator('#sub-consent').check()
@@ -154,7 +156,7 @@ def run(browser, origin, width):
     expect(page.locator('#manage-feedback')).to_contain_text('invalid or has expired')
     assert len(requests) == before_requests
     # The cap can close between status and submitting. No code field is displayed.
-    settings['open'], settings['request_reason'] = True, 'full'
+    settings['open'], settings['owner'], settings['request_reason'] = True, False, 'full'
     page.goto(origin + '/')
     expect(page.locator('#subscribe')).to_be_visible()
     page.locator('#sub-email').fill('test@example.test')
