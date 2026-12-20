@@ -45,9 +45,15 @@ Links in emails carry a signed token per subscriber (HMAC, no expiry for unsubsc
 - Cloudflare: Workers Paid includes 3,000 sent emails a month, then $0.35 per 1,000. Weekly, that covers roughly 700 subscribers before any extra cost.
 - The shared sign-in checks the exact origin. On GitHub Pages that origin is https://cardopoli.github.io, shared with Enrico's other github.io pages (all his).
 
-## Questions for Enrico
+## Decided by Enrico (20 Dec, 20:24)
 
-1. Privacy note and consent line: his words. Claude can list what they must cover.
-2. Worker address: a free workers.dev address (no DNS change), or subscribe.cardopoli.com (DNS change, cleaner in emails). Recommendation: workers.dev first, move later if wanted.
-3. A cap on subscribers for the first month (e.g. 200) so a surprise spike can't run up costs or reputation? Recommendation: yes.
-4. Should the email include sources that stopped answering (as now) or only the leads? Recommendation: only the leads for the public; Enrico keeps the full version.
+1. Privacy note: standard wording (below), shown under the subscribe box.
+2. Worker on a free workers.dev address; no DNS change.
+3. Cap: 200 confirmed subscribers for the first month; past that the box says subscriptions are paused.
+4. Public emails list only the leads; Enrico's fallback digest keeps the sources-not-answering line.
+
+### Privacy note (standard wording)
+
+Consent line next to the unticked box: "Email me my Opportunities matches every Monday. I can unsubscribe at any time."
+
+Note: "We store your email address, the profile you chose and when you subscribed, only to send you this weekly email. We don't share it or use it for anything else, and the emails contain no tracking. Every email has a link to change your profile or unsubscribe; unsubscribing stops the emails straight away. Run by Enrico Policardo (cardopoli.com). Questions: opportunities@cardopoli.com."

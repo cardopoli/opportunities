@@ -11,3 +11,7 @@ Approved by Enrico. If DIGEST_PROVIDER is "cloudflare" but DIGEST_CF_TOKEN or DI
 ## 20 December 2026 - Plan: Opportunities for everyone
 
 Approved by Enrico (newsletter with a code, remove his Dropbox bits, Claude adds the tenant in website-services, plan first). docs/public-subscriptions-plan.md: how subscribing works, pieces, six phases, PECR and cost checks, four questions for him. Nothing built yet.
+
+## 20 December 2026 - Plan decisions recorded
+
+Enrico's answers added to docs/public-subscriptions-plan.md: standard privacy note (text in the plan), workers.dev address, 200-subscriber cap for the first month, public emails list leads only.
