@@ -67,3 +67,8 @@ Monday cron `0 7 * * MON` ran: D1 shows the one active subscriber (owner) with l
 ## 21 December 2026, 08:03 - Sign-up opened to everyone (sender still off)
 
 Approved by Enrico ("we don't need to be in owner only mode"). Worker SUBSCRIBE_MODE=public via settings PATCH (other bindings inherited, version at 100%). Checked on the normal page in Chrome: /api/status open:true and the "Get these every Monday by email" box shows without ?test=1. SEND_ENABLED stays false and SEND_ONLY_TO still holds Enrico's address, so no new subscriber gets any email until Enrico approves sending to everyone. Old GitHub digest unchanged. Earlier this morning: first owner send arrived 07:00:40 in Gmail (Updates tab).
+
+## 21 December 2026, 08:10 - Sending on for everyone from 28 Dec; Share fix
+
+Approved by Enrico ("ok to both"). Worker: SEND_ENABLED=true, SEND_ONLY_TO empty (settings PATCH, bindings inherited, version 100%); next run Monday 28 Dec 07:00 UTC, all active subscribers (1 at the time: Enrico), cap 200. Claude's scheduled check 28 Dec 07:15: if every active subscriber got it and Enrico's copy arrived, remove only the schedule trigger from .github/workflows/weekly-email.yml (keep manual run as fallback), else SEND_ENABLED=false and keep the old digest. Enrico pre-approved that conditional step.
+Share button (assets/app.mjs): phones (coarse pointer with Web Share) open the system share sheet; elsewhere the link is copied and the button itself reads "Link copied ✓" for 2 s, because the status line sits off-screen when the button is reached. Checked headless on desktop (clipboard) and phone (share sheet called); score and subscription tests 9 pass.

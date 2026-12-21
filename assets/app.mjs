@@ -269,7 +269,20 @@ function wire() {
   }));
   $('more').onclick = () => { limit += PAGE; drawLeads(); };
   $('change').onclick = openSetup;
-  $('share').onclick = () => { const p = profile(); const link = location.origin + location.pathname + (p ? '#p=' + encodeProfile({...p, name: p.name === 'You' ? 'A friend' : p.name}) : ''); copy(link, 'Link copied. Whoever opens it sees these calls, and can make them their own.'); };
+  // Share: phones get their own share sheet; elsewhere the link is copied and the button itself confirms it.
+  $('share').onclick = async () => {
+    const p = profile(), btn = $('share');
+    const link = location.origin + location.pathname + (p ? '#p=' + encodeProfile({...p, name: p.name === 'You' ? 'A friend' : p.name}) : '');
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({title: 'Opportunities', text: 'Open calls matched to this profile', url: link}); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      status('Link copied. Whoever opens it sees these calls, and can make them their own.');
+      clearTimeout(btn._t); btn.textContent = 'Link copied ✓'; btn._t = setTimeout(() => { btn.textContent = 'Share'; }, 2000);
+    } catch { prompt('Copy this link:', link); }
+  };
   $('s-search').oninput = drawSetup;
   $('s-go').onclick = finishSetup;
   $('s-cancel').onclick = () => { closeSetup(); draw(); };
