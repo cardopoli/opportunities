@@ -59,3 +59,7 @@ Approved by Enrico (Monday 20:00, test with him only, old digest stays). Claude'
 ## 20 December 2026, 23:59 - First Worker send armed for Monday 21 Dec 07:00, owner only
 
 Approved by Enrico (early morning; test with him only; old digest stays). Schedule changed to `0 7 * * MON` (he preferred mornings over the 20:00 slot). Settings PATCH with non-plain bindings inherited: SEND_ENABLED=true, SEND_ONLY_TO = the one active subscriber (his confirmed address, read from D1, not logged), SUBSCRIBE_MODE=owner unchanged; AUTH, DB, EMAIL, LINK_SECRET, SUBSCRIBE_ONLY_TO kept; new version at 100%. The Worker also refuses to send in owner mode unless SEND_ONLY_TO matches SUBSCRIBE_ONLY_TO. Claude checks at 07:15, then sets SEND_ENABLED=false until Enrico approves the next run. Old GitHub digest (about 07:40) runs as usual for comparison.
+
+## 21 December 2026, 07:15 - First Worker send done, sender switched off again
+
+Monday cron `0 7 * * MON` ran: D1 shows the one active subscriber (owner) with last_sent_at 2026-12-21 07:00:41 UTC. Delivery and content not yet confirmed by Enrico (inbox vs spam, links, Gmail unsubscribe option, comparison with the old digest around 07:40). Worker logs not available through the API query used. Disarmed as agreed: SEND_ENABLED=false (07:15:55, version at 100%); SEND_ONLY_TO, owner mode and all bindings (AUTH, DB, EMAIL, LINK_SECRET, SUBSCRIBE_ONLY_TO) unchanged. Old GitHub digest untouched. No further send until Enrico approves.
