@@ -63,3 +63,7 @@ Approved by Enrico (early morning; test with him only; old digest stays). Schedu
 ## 21 December 2026, 07:15 - First Worker send done, sender switched off again
 
 Monday cron `0 7 * * MON` ran: D1 shows the one active subscriber (owner) with last_sent_at 2026-12-21 07:00:41 UTC. Delivery and content not yet confirmed by Enrico (inbox vs spam, links, Gmail unsubscribe option, comparison with the old digest around 07:40). Worker logs not available through the API query used. Disarmed as agreed: SEND_ENABLED=false (07:15:55, version at 100%); SEND_ONLY_TO, owner mode and all bindings (AUTH, DB, EMAIL, LINK_SECRET, SUBSCRIBE_ONLY_TO) unchanged. Old GitHub digest untouched. No further send until Enrico approves.
+
+## 21 December 2026, 08:03 - Sign-up opened to everyone (sender still off)
+
+Approved by Enrico ("we don't need to be in owner only mode"). Worker SUBSCRIBE_MODE=public via settings PATCH (other bindings inherited, version at 100%). Checked on the normal page in Chrome: /api/status open:true and the "Get these every Monday by email" box shows without ?test=1. SEND_ENABLED stays false and SEND_ONLY_TO still holds Enrico's address, so no new subscriber gets any email until Enrico approves sending to everyone. Old GitHub digest unchanged. Earlier this morning: first owner send arrived 07:00:40 in Gmail (Updates tab).
